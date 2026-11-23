@@ -1,0 +1,62 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { CrmProvider } from './context/CrmContext';
+
+// Layout
+import AppLayout from './components/layout/AppLayout';
+
+// Auth Pages
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+
+// Main Application Pages
+import DashboardPage from './pages/dashboard/DashboardPage';
+import PropertiesPage from './pages/properties/PropertiesPage';
+import PropertyDetailsPage from './pages/properties/PropertyDetailsPage';
+import LeadsPage from './pages/leads/LeadsPage';
+import LeadDetailsPage from './pages/leads/LeadDetailsPage';
+import FollowupsPage from './pages/followups/FollowupsPage';
+import SiteVisitsPage from './pages/siteVisits/SiteVisitsPage';
+import NotificationsPage from './pages/notifications/NotificationsPage';
+import SettingsPage from './pages/settings/SettingsPage';
+import NotFoundPage from './pages/NotFoundPage';
+
+// Global Styles
+import './styles/global.css';
+import './styles/layout.css';
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <CrmProvider>
+          <Routes>
+            {/* Public Auth Routes */}
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
+            {/* Authenticated CRM Application Shell */}
+            <Route element={<AppLayout />}>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/properties" element={<PropertiesPage />} />
+              <Route path="/properties/:id" element={<PropertyDetailsPage />} />
+              <Route path="/leads" element={<LeadsPage />} />
+              <Route path="/leads/:id" element={<LeadDetailsPage />} />
+              <Route path="/follow-ups" element={<FollowupsPage />} />
+              <Route path="/site-visits" element={<SiteVisitsPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </CrmProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+export default App;

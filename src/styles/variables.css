@@ -1,0 +1,95 @@
+:root {
+  /* ==========================================================================
+     Hously Fintech Realty Brand Design Tokens
+     Official reference: https://hously.in/
+     ========================================================================== */
+
+  /* Primary Brand Blue */
+  --hously-blue: #0F52BA;
+  --hously-blue-hover: #0C4196;
+  --hously-blue-light: #EEF4FD;
+  --hously-blue-focus: rgba(15, 82, 186, 0.25);
+  --hously-blue-gradient: linear-gradient(135deg, #0F52BA 0%, #0A3A85 100%);
+
+  /* Accent Yellow / Gold */
+  --hously-yellow: #F59E0B;
+  --hously-yellow-hover: #D97706;
+  --hously-yellow-light: #FEF3C7;
+  --hously-yellow-text: #92400E;
+  --hously-yellow-focus: rgba(245, 158, 11, 0.25);
+
+  /* Dark Navy (Primary text, headings, sidebar accents) */
+  --hously-navy: #0B192C;
+  --hously-navy-dark: #070F1E;
+  --hously-navy-light: #1E2E45;
+  --hously-navy-surface: #132238;
+
+  /* Neutrals & Surfaces */
+  --bg-app: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-secondary: #F1F5F9;
+  --bg-surface-tertiary: #E2E8F0;
+
+  /* Typography Colors */
+  --text-primary: #0B192C;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --text-inverse: #FFFFFF;
+
+  /* Borders & Dividers */
+  --border-color: #E2E8F0;
+  --border-color-light: #EDF2F7;
+  --border-color-strong: #CBD5E1;
+
+  /* Status Colors */
+  --status-success: #10B981;
+  --status-success-light: #ECFDF5;
+  --status-success-text: #065F46;
+
+  --status-warning: #F59E0B;
+  --status-warning-light: #FFFBEB;
+  --status-warning-text: #92400E;
+
+  --status-danger: #EF4444;
+  --status-danger-light: #FEF2F2;
+  --status-danger-text: #991B1B;
+
+  --status-info: #0284C7;
+  --status-info-light: #F0F9FF;
+  --status-info-text: #075985;
+
+  /* Layout Dimensions */
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 76px;
+  --navbar-height: 68px;
+
+  /* Typography Scale */
+  --font-family-base: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-size-xs: 0.75rem;    /* 12px */
+  --font-size-sm: 0.84375rem; /* 13.5px */
+  --font-size-base: 0.9375rem;/* 15px */
+  --font-size-md: 1rem;       /* 16px */
+  --font-size-lg: 1.125rem;   /* 18px */
+  --font-size-xl: 1.25rem;    /* 20px */
+  --font-size-2xl: 1.5rem;    /* 24px */
+  --font-size-3xl: 1.875rem;  /* 30px */
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px 0 rgba(11, 25, 44, 0.05);
+  --shadow-sm: 0 1px 3px 0 rgba(11, 25, 44, 0.08), 0 1px 2px -1px rgba(11, 25, 44, 0.04);
+  --shadow-md: 0 4px 6px -1px rgba(11, 25, 44, 0.08), 0 2px 4px -2px rgba(11, 25, 44, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(11, 25, 44, 0.08), 0 4px 6px -4px rgba(11, 25, 44, 0.04);
+  --shadow-dropdown: 0 12px 28px -4px rgba(11, 25, 44, 0.12), 0 4px 8px -2px rgba(11, 25, 44, 0.06);
+
+  /* Border Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease-in-out;
+  --transition-normal: 220ms ease-in-out;
+}
