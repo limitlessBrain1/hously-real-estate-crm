@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Mail, Lock, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
 import HouslyLogo from '../../components/common/HouslyLogo';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
@@ -9,28 +9,48 @@ import '../../styles/auth.css';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
+  
   const [formData, setFormData] = useState({
-    email: 'vikram.m@hously.in',
-    password: 'password123'
+    email: '',
+    password: ''
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const fromPath = location.state?.from?.pathname || '/dashboard';
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     setError('');
   };
 
+  const handleFillDemo = () => {
+    setFormData({
+      email: 'vikram.m@hously.in',
+      password: 'Password@123'
+    });
+    setError('');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
+
+    if (!formData.email || !formData.password) {
+      setError('Please provide both email and password.');
+      return;
+    }
+
     setLoading(true);
     setError('');
+
     try {
       await login(formData);
-      navigate('/dashboard');
+      navigate(fromPath, { replace: true });
     } catch (err) {
-      setError(err.message || 'Login failed. Please check your credentials.');
+      setError(err.message || 'Authentication failed. Please verify your credentials.');
     } finally {
       setLoading(false);
     }
@@ -47,26 +67,31 @@ export const LoginPage = () => {
 
         {error && (
           <div style={{
-            padding: '10px 14px',
+            padding: '12px 14px',
             backgroundColor: 'var(--status-danger-light)',
             color: 'var(--status-danger-text)',
             borderRadius: 'var(--radius-md)',
             fontSize: 'var(--font-size-sm)',
-            marginBottom: '16px'
+            marginBottom: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
           }}>
-            {error}
+            <AlertCircle size={16} />
+            <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <Input
-            label="Email Address"
+            label="Corporate Email"
             type="email"
             name="email"
             value={formData.email}
             onChange={handleChange}
             icon={Mail}
             required
+            disabled={loading}
             placeholder="executive@hously.in"
           />
 
@@ -78,6 +103,7 @@ export const LoginPage = () => {
             onChange={handleChange}
             icon={Lock}
             required
+            disabled={loading}
             placeholder="••••••••"
           />
 
@@ -91,11 +117,12 @@ export const LoginPage = () => {
             type="submit"
             variant="primary"
             loading={loading}
+            disabled={loading}
             icon={ArrowRight}
             iconPosition="right"
             style={{ width: '100%' }}
           >
-            Sign In to CRM
+            {loading ? 'Authenticating...' : 'Sign In to CRM'}
           </Button>
         </form>
 
@@ -106,12 +133,30 @@ export const LoginPage = () => {
           borderRadius: 'var(--radius-md)',
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
           gap: '8px'
         }}>
-          <ShieldCheck size={18} color="var(--hously-blue)" />
-          <span style={{ fontSize: '11px', color: 'var(--hously-blue)', fontWeight: '500' }}>
-            Demo Mode: Pre-filled credentials ready for instant testing.
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ShieldCheck size={18} color="var(--hously-blue)" />
+            <span style={{ fontSize: '11px', color: 'var(--hously-blue)', fontWeight: '500' }}>
+              First time testing?
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleFillDemo}
+            style={{
+              fontSize: '11px',
+              color: 'var(--hously-blue)',
+              fontWeight: '700',
+              textDecoration: 'underline',
+              cursor: 'pointer',
+              background: 'none',
+              border: 'none'
+            }}
+          >
+            Fill Demo
+          </button>
         </div>
 
         <div className="auth-footer">

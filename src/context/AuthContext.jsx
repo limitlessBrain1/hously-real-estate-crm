@@ -1,15 +1,38 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import authService from '../services/authService';
 import { initializeStorageData } from '../services/api';
+import storage from '../utils/storage';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
+  const [user, setUser] = useState(() => storage.get('user'));
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // 1. Initialize mock seed data for other modules (properties, leads, etc.)
     initializeStorageData();
-    return authService.getCurrentUser();
-  });
-  const [loading] = useState(false);
+
+    // 2. Verify and restore session from backend if token exists
+    const restoreSession = async () => {
+      const token = storage.get('auth_token');
+      if (token) {
+        try {
+          const verifiedUser = await authService.getMe();
+          setUser(verifiedUser);
+        } catch (error) {
+          console.warn('[Auth] Session restoration failed:', error.message);
+          authService.logout();
+          setUser(null);
+        }
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
+    };
+
+    restoreSession();
+  }, []);
 
   const login = async (credentials) => {
     const res = await authService.login(credentials);
@@ -30,6 +53,7 @@ export const AuthProvider = ({ children }) => {
 
   const updateUser = (updated) => {
     setUser(updated);
+    storage.set('user', updated);
   };
 
   const value = {

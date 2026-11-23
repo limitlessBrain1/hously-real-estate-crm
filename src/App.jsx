@@ -3,6 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CrmProvider } from './context/CrmContext';
 
+// Route Guards
+import { ProtectedRoute, PublicRoute } from './components/common/RouteGuards';
+
 // Layout
 import AppLayout from './components/layout/AppLayout';
 
@@ -33,13 +36,40 @@ function App() {
       <AuthProvider>
         <CrmProvider>
           <Routes>
-            {/* Public Auth Routes */}
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            {/* Public Auth Routes (Redirects to dashboard if already authenticated) */}
+            <Route
+              path="/login"
+              element={
+                <PublicRoute>
+                  <LoginPage />
+                </PublicRoute>
+              }
+            />
+            <Route
+              path="/register"
+              element={
+                <PublicRoute>
+                  <RegisterPage />
+                </PublicRoute>
+              }
+            />
+            <Route
+              path="/forgot-password"
+              element={
+                <PublicRoute>
+                  <ForgotPasswordPage />
+                </PublicRoute>
+              }
+            />
 
-            {/* Authenticated CRM Application Shell */}
-            <Route element={<AppLayout />}>
+            {/* Authenticated CRM Application Shell (Guarded by ProtectedRoute) */}
+            <Route
+              element={
+                <ProtectedRoute>
+                  <AppLayout />
+                </ProtectedRoute>
+              }
+            >
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/properties" element={<PropertiesPage />} />

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, ArrowRight } from 'lucide-react';
+import { User, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import HouslyLogo from '../../components/common/HouslyLogo';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
@@ -10,10 +10,12 @@ import '../../styles/auth.css';
 export const RegisterPage = () => {
   const navigate = useNavigate();
   const { register } = useAuth();
+  
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
+    confirmPassword: '',
     role: 'Sales Executive'
   });
   const [loading, setLoading] = useState(false);
@@ -26,13 +28,42 @@ export const RegisterPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
+
+    // Validation
+    if (!formData.name.trim()) {
+      setError('Full name is required.');
+      return;
+    }
+
+    if (!formData.email.trim()) {
+      setError('Corporate email is required.');
+      return;
+    }
+
+    if (formData.password.length < 6) {
+      setError('Password must be at least 6 characters long.');
+      return;
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
     setLoading(true);
     setError('');
+
     try {
-      await register(formData);
-      navigate('/dashboard');
+      await register({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+        role: formData.role
+      });
+      navigate('/dashboard', { replace: true });
     } catch (err) {
-      setError(err.message || 'Registration failed.');
+      setError(err.message || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -40,7 +71,7 @@ export const RegisterPage = () => {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
+      <div className="auth-card" style={{ maxWidth: '480px' }}>
         <div className="auth-header">
           <HouslyLogo height={42} />
           <h2>Create Executive Account</h2>
@@ -49,18 +80,22 @@ export const RegisterPage = () => {
 
         {error && (
           <div style={{
-            padding: '10px 14px',
+            padding: '12px 14px',
             backgroundColor: 'var(--status-danger-light)',
             color: 'var(--status-danger-text)',
             borderRadius: 'var(--radius-md)',
             fontSize: 'var(--font-size-sm)',
-            marginBottom: '16px'
+            marginBottom: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
           }}>
-            {error}
+            <AlertCircle size={16} />
+            <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <Input
             label="Full Name"
             name="name"
@@ -68,7 +103,8 @@ export const RegisterPage = () => {
             onChange={handleChange}
             icon={User}
             required
-            placeholder="e.g. Ananya Sharma"
+            disabled={loading}
+            placeholder="e.g. Vikram Malhotra"
           />
 
           <Input
@@ -79,27 +115,44 @@ export const RegisterPage = () => {
             onChange={handleChange}
             icon={Mail}
             required
-            placeholder="ananya@hously.in"
+            disabled={loading}
+            placeholder="vikram.m@hously.in"
           />
 
-          <Input
-            label="Password"
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            icon={Lock}
-            required
-            placeholder="Min. 6 characters"
-          />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <Input
+              label="Password"
+              type="password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              icon={Lock}
+              required
+              disabled={loading}
+              placeholder="Min. 6 chars"
+            />
+
+            <Input
+              label="Confirm Password"
+              type="password"
+              name="confirmPassword"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              icon={Lock}
+              required
+              disabled={loading}
+              placeholder="Re-enter"
+            />
+          </div>
 
           <div className="form-group">
-            <label className="form-label">Role</label>
+            <label className="form-label">Advisory Role</label>
             <select
               name="role"
               value={formData.role}
               onChange={handleChange}
               className="form-control"
+              disabled={loading}
             >
               <option value="Sales Executive">Sales Executive</option>
               <option value="Relationship Manager">Relationship Manager</option>
@@ -112,11 +165,12 @@ export const RegisterPage = () => {
             type="submit"
             variant="accent"
             loading={loading}
+            disabled={loading}
             icon={ArrowRight}
             iconPosition="right"
             style={{ width: '100%', marginTop: '12px' }}
           >
-            Create Account
+            {loading ? 'Creating Account...' : 'Create Account'}
           </Button>
         </form>
 

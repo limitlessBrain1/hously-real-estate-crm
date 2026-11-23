@@ -47,6 +47,10 @@ export const Navbar = () => {
   if (currentPath.startsWith('/properties/')) pageTitle = 'Property Details';
   if (currentPath.startsWith('/leads/')) pageTitle = 'Lead Profile';
 
+  const userInitials = user?.name
+    ? user.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
+    : 'EX';
+
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -100,10 +104,10 @@ export const Navbar = () => {
           onClick={() => setProfileOpen((prev) => !prev)}
         >
           <div className="profile-avatar">
-            {user?.avatar || 'VM'}
+            {user?.avatar || userInitials}
           </div>
           <div className="profile-info">
-            <span className="profile-name">{user?.name || 'Vikram Malhotra'}</span>
+            <span className="profile-name">{user?.name || 'Executive'}</span>
             <span className="profile-role">{user?.role || 'Sales Executive'}</span>
           </div>
           <ChevronDown size={14} color="var(--text-muted)" />
@@ -113,10 +117,10 @@ export const Navbar = () => {
             <div className="profile-dropdown" onClick={(e) => e.stopPropagation()}>
               <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-color)', marginBottom: '4px' }}>
                 <p style={{ fontSize: '13px', fontWeight: '600', color: 'var(--hously-navy)' }}>
-                  {user?.name || 'Vikram Malhotra'}
+                  {user?.name || 'Executive'}
                 </p>
                 <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  {user?.email || 'vikram.m@hously.in'}
+                  {user?.email || ''}
                 </p>
               </div>
 
