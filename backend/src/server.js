@@ -5,6 +5,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import propertyRoutes from './routes/propertyRoutes.js';
+import leadRoutes from './routes/leadRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { closePool, initializeDatabase } from './config/db.js';
 
@@ -32,6 +34,8 @@ app.use(express.urlencoded({ extended: true }));
 // 3. API Routes
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/properties', propertyRoutes);
+app.use('/api/leads', leadRoutes);
 
 // Root informational endpoint
 app.get('/', (req, res) => {
