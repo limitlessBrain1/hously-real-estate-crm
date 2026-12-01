@@ -10,6 +10,8 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 dotenv.config();
 
+const isSslEnabled = String(process.env.DB_SSL).toLowerCase() === 'true';
+
 const dbConfig = {
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT) || 3306,
@@ -20,7 +22,29 @@ const dbConfig = {
   connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 10,
   queueLimit: 0,
   enableKeepAlive: true,
-  keepAliveInitialDelay: 0
+  keepAliveInitialDelay: 0,
+  ...(isSslEnabled && {
+    ssl: {
+      minVersion: 'TLSv1.2',
+      rejectUnauthorized: true
+    }
+  })
+};
+
+/**
+ * Logs database connection failures safely without exposing credentials or secrets
+ */
+const logDbError = (context, error) => {
+  console.error(`[MySQL] ${context}:`, {
+    code: error?.code || 'UNKNOWN',
+    errno: error?.errno,
+    sqlState: error?.sqlState,
+    message: error?.message || 'Database connection error',
+    host: dbConfig.host,
+    port: dbConfig.port,
+    database: dbConfig.database,
+    sslEnabled: isSslEnabled
+  });
 };
 
 // Create a connection pool for efficient reuse
@@ -263,7 +287,7 @@ export const initializeDatabase = async () => {
       connection.release();
     }
   } catch (error) {
-    console.error('[MySQL] Database table initialization warning:', error.message);
+    logDbError('Database table initialization warning', error);
   }
 };
 
@@ -281,6 +305,7 @@ export const testDatabaseConnection = async () => {
       connection.release();
     }
   } catch (error) {
+    logDbError('Database connectivity check failed', error);
     return {
       connected: false,
       message: error.message || 'Failed to connect to MySQL database'

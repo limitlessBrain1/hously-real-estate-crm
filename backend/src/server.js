@@ -16,25 +16,49 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 dotenv.config();
 
 const app = express();
+app.set('trust proxy', 1);
+
 const PORT = process.env.PORT || 5000;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const envClientUrls = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((url) => url.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const allowedOrigins = Array.from(new Set([
+  ...envClientUrls,
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174'
+]));
 
 // 1. CORS Middleware - allowing the React + Vite frontend
 app.use(cors({
-  origin: CLIENT_URL,
+  origin: (origin, callback) => {
+    // allow requests with no origin (like mobile apps, curl, server-to-server)
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS policy does not allow access from origin: ${origin}`));
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true
 }));
 
-// 2. Request body parsing
+// 2. Request body parsing & static file serving
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
 
 // 3. API Routes
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/properties', propertyRoutes);
+app.use('/api/public/properties', (req, res, next) => {
+  req.url = '/public';
+  return propertyRoutes(req, res, next);
+});
 app.use('/api/leads', leadRoutes);
 
 // Root informational endpoint
@@ -54,17 +78,24 @@ app.get('/', (req, res) => {
   });
 });
 
-// 4. Fallback 404 handler for undefined routes
+// 4. Swagger UI endpoint
+import swaggerJsdoc from 'swagger-jsdoc';
+import swaggerUi from 'swagger-ui-express';
+import swaggerOptions from './swagger.js';
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// 5. Fallback 404 handler for undefined routes
 app.use(notFoundHandler);
 
 // 5. Centralized Error Handling Middleware
 app.use(errorHandler);
 
 // 6. Start HTTP Server and initialize DB schema
-const server = app.listen(PORT, async () => {
+const server = app.listen(PORT, '0.0.0.0', async () => {
   console.log(`[Hously CRM Backend] Express server running on port ${PORT}`);
   console.log(`[Hously CRM Backend] Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`[Hously CRM Backend] Health check: http://localhost:${PORT}/api/health`);
+  console.log(`[Hously CRM Backend] Health check: http://0.0.0.0:${PORT}/api/health`);
 
   // Ensure tables exist idempotently
   await initializeDatabase();

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CrmProvider } from './context/CrmContext';
 
@@ -25,6 +25,7 @@ import SiteVisitsPage from './pages/siteVisits/SiteVisitsPage';
 import NotificationsPage from './pages/notifications/NotificationsPage';
 import SettingsPage from './pages/settings/SettingsPage';
 import NotFoundPage from './pages/NotFoundPage';
+import LandingPage from './pages/public/LandingPage';
 
 // Global Styles
 import './styles/global.css';
@@ -63,6 +64,7 @@ function App() {
             />
 
             {/* Authenticated CRM Application Shell (Guarded by ProtectedRoute) */}
+            <Route path="/" element={<PublicRoute><LandingPage /></PublicRoute>} />
             <Route
               element={
                 <ProtectedRoute>
@@ -70,7 +72,7 @@ function App() {
                 </ProtectedRoute>
               }
             >
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/properties" element={<PropertiesPage />} />
               <Route path="/properties/:id" element={<PropertyDetailsPage />} />

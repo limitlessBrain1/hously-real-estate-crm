@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+  <defs>
+    <linearGradient id="officeBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="laptopScreen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="tableWood" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Modern Architectural Office Background -->
+  <rect width="800" height="600" fill="url(#officeBg)"/>
+
+  <!-- High-Ceiling Office Windows with City View Glow -->
+  <rect x="80" y="60" width="280" height="260" rx="8" fill="#334155" opacity="0.4"/>
+  <rect x="440" y="60" width="280" height="260" rx="8" fill="#334155" opacity="0.4"/>
+
+  <!-- Glass Whiteboard / Real Estate Analytics Chart on Wall -->
+  <rect x="110" y="90" width="220" height="180" rx="6" fill="#f8fafc" opacity="0.1" stroke="#38bdf8" stroke-width="2"/>
+  <!-- Chart Line -->
+  <polyline points="130,220 170,190 210,205 250,150 295,120" fill="none" stroke="#38bdf8" stroke-width="4"/>
+  <circle cx="295" cy="120" r="6" fill="#38bdf8"/>
+
+  <!-- Conference Table -->
+  <polygon points="60,420 740,420 800,600 0,600" fill="url(#tableWood)"/>
+
+  <!-- Professional Team Silhouettes Collaborating -->
+  <!-- Person 1 (Real Estate Agent / Lead) -->
+  <circle cx="260" cy="300" r="38" fill="#cbd5e1"/>
+  <path d="M200,420 C200,350 320,350 320,420 Z" fill="#475569"/>
+
+  <!-- Person 2 (Real Estate Consultant with Laptop) -->
+  <circle cx="540" cy="310" r="38" fill="#e2e8f0"/>
+  <path d="M480,420 C480,360 600,360 600,420 Z" fill="#334155"/>
+
+  <!-- Center Team Member / Property Specialist -->
+  <circle cx="400" cy="270" r="42" fill="#f1f5f9"/>
+  <path d="M330,410 C330,335 470,335 470,410 Z" fill="#1e293b"/>
+
+  <!-- Sleek Modern Laptop Open on Table -->
+  <!-- Screen -->
+  <rect x="340" y="380" width="120" height="75" rx="4" fill="url(#laptopScreen)" stroke="#94a3b8" stroke-width="2"/>
+  <!-- Mini CRM UI on Screen -->
+  <rect x="350" y="390" width="40" height="6" rx="2" fill="#ffffff"/>
+  <rect x="350" y="402" width="25" height="4" rx="2" fill="#38bdf8"/>
+  <rect x="350" y="410" width="30" height="4" rx="2" fill="#38bdf8"/>
+  <!-- Bar chart on CRM screen -->
+  <rect x="410" y="415" width="8" height="25" fill="#facc15"/>
+  <rect x="422" y="405" width="8" height="35" fill="#4ade80"/>
+  <rect x="434" y="395" width="8" height="45" fill="#38bdf8"/>
+  <!-- Keyboard Base -->
+  <polygon points="325,455 475,455 490,465 310,465" fill="#cbd5e1"/>
+
+  <!-- Modern Office Desk Decor: Coffee Cup & Documents -->
+  <rect x="230" y="460" width="45" height="55" rx="2" fill="#ffffff" opacity="0.9"/>
+  <line x1="235" y1="470" x2="265" y2="470" stroke="#cbd5e1" stroke-width="2"/>
+  <line x1="235" y1="480" x2="265" y2="480" stroke="#cbd5e1" stroke-width="2"/>
+  <line x1="235" y1="490" x2="255" y2="490" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Ceramic Mug -->
+  <rect x="560" y="465" width="22" height="28" rx="3" fill="#f8fafc"/>
+  <path d="M582,472 C588,472 588,484 582,484" stroke="#f8fafc" stroke-width="3" fill="none"/>
+
+  <!-- Badge Pill -->
+  <rect x="30" y="30" width="180" height="38" rx="19" fill="#0f172a" fill-opacity="0.85" stroke="#38bdf8" stroke-width="1"/>
+  <text x="50" y="54" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600">HOUSLY TEAM</text>
+</svg>

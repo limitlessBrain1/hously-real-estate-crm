@@ -2,6 +2,21 @@ import { pool } from '../config/db.js';
 import asyncHandler from '../utils/asyncHandler.js';
 
 /**
+ * Get public showcase properties for landing page (up to 3 available properties)
+ * Accessible without authentication
+ */
+export const getPublicShowcaseProperties = asyncHandler(async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT id, title, property_type, listing_type, location, price, bedrooms, area, status, images, featured, created_at
+     FROM properties
+     WHERE status = 'Available'
+     ORDER BY featured DESC, created_at DESC
+     LIMIT 3`
+  );
+  res.json({ success: true, data: rows });
+});
+
+/**
  * Get all properties - optionally could add pagination/filtering later
  */
 export const getAllProperties = asyncHandler(async (req, res) => {
@@ -97,4 +112,34 @@ export const deleteProperty = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'Property not found' });
   }
   res.json({ success: true, message: 'Property deleted' });
+});
+
+/**
+ * Upload multiple property images
+ * POST /api/properties/upload-images
+ */
+export const uploadImages = asyncHandler(async (req, res) => {
+  if (!req.files || req.files.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'No image files provided.'
+    });
+  }
+
+  // Construct absolute/relative URLs accessible by the frontend
+  const baseUrl = `${req.protocol}://${req.get('host')}`;
+  const uploadedUrls = req.files.map(file => `${baseUrl}/uploads/properties/${file.filename}`);
+
+  res.status(200).json({
+    success: true,
+    message: `${req.files.length} image(s) uploaded successfully.`,
+    urls: uploadedUrls,
+    files: req.files.map(f => ({
+      originalName: f.originalname,
+      filename: f.filename,
+      size: f.size,
+      mimetype: f.mimetype,
+      url: `${baseUrl}/uploads/properties/${f.filename}`
+    }))
+  });
 });
