@@ -30,7 +30,9 @@ export const authenticateToken = (req, res, next) => {
     });
   }
 
-  const secret = process.env.JWT_SECRET || 'hously_fallback_secret_change_in_production';
+  const rawSecret = process.env.JWT_SECRET;
+  const cleanedSecret = typeof rawSecret === 'string' ? rawSecret.trim().replace(/^['"]|['"]$/g, '') : '';
+  const secret = cleanedSecret || 'hously_fallback_secret_change_in_production';
 
   jwt.verify(token, secret, (err, decoded) => {
     if (err) {

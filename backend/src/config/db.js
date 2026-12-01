@@ -22,7 +22,8 @@ const dbConfig = {
   connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 10,
   queueLimit: 0,
   enableKeepAlive: true,
-  keepAliveInitialDelay: 0,
+
+
   ...(isSslEnabled && {
     ssl: {
       minVersion: 'TLSv1.2',
@@ -257,6 +258,19 @@ export const initializeDatabase = async () => {
       await connection.query(createPropertiesTableQuery);
       await connection.query(createLeadsTableQuery);
       console.log('[MySQL] Core tables (users, properties, leads) verified successfully.');
+
+      // Non-destructive column check for users table to surface schema mismatches in logs
+      const [userColumns] = await connection.query('SHOW COLUMNS FROM users');
+      const colNames = userColumns.map((c) => c.Field);
+      const requiredUserCols = ['id', 'name', 'email', 'password', 'role'];
+      const missingCols = requiredUserCols.filter((c) => !colNames.includes(c));
+      if (missingCols.length > 0) {
+        console.warn('[MySQL] Schema warning: users table is missing expected columns:', missingCols);
+      }
+      const idCol = userColumns.find((c) => c.Field === 'id');
+      if (idCol && !String(idCol.Extra || '').toLowerCase().includes('auto_increment')) {
+        console.warn('[MySQL] Schema warning: users.id does not have AUTO_INCREMENT enabled:', idCol.Extra);
+      }
 
       // Check if properties need initial seed
       const [propCount] = await connection.query('SELECT COUNT(*) as total FROM properties');

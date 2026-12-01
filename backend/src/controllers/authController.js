@@ -3,8 +3,46 @@ import jwt from 'jsonwebtoken';
 import { pool } from '../config/db.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-const getJwtSecret = () => process.env.JWT_SECRET || 'hously_fallback_secret_change_in_production';
-const getJwtExpiresIn = () => process.env.JWT_EXPIRES_IN || '24h';
+const FALLBACK_JWT_SECRET = 'hously_fallback_secret_change_in_production';
+
+const getJwtSecret = () => {
+  const raw = process.env.JWT_SECRET;
+  const cleaned = typeof raw === 'string' ? raw.trim().replace(/^['"]|['"]$/g, '') : '';
+  if (!cleaned && process.env.NODE_ENV === 'production') {
+    console.warn('[Auth] Warning: JWT_SECRET is not configured in production environment.');
+  }
+  return cleaned || FALLBACK_JWT_SECRET;
+};
+
+const getJwtExpiresIn = () => {
+  const raw = process.env.JWT_EXPIRES_IN;
+  const cleaned = typeof raw === 'string' ? raw.trim().replace(/^['"]|['"]$/g, '') : '';
+  return cleaned || '24h';
+};
+
+const signAuthToken = (payload) => {
+  const secret = getJwtSecret();
+  const expiresIn = getJwtExpiresIn();
+  try {
+    return jwt.sign(payload, secret, { expiresIn });
+  } catch (err) {
+    console.warn('[Auth] Invalid JWT_EXPIRES_IN configuration, falling back to 24h:', {
+      configuredType: typeof process.env.JWT_EXPIRES_IN,
+      message: err.message
+    });
+    return jwt.sign(payload, secret, { expiresIn: '24h' });
+  }
+};
+
+const logAuthDbError = (operation, error) => {
+  console.error(`[Auth] ${operation} database error:`, {
+    name: error?.name,
+    code: error?.code || 'UNKNOWN',
+    errno: error?.errno,
+    sqlState: error?.sqlState,
+    message: error?.message || 'Database operation failed'
+  });
+};
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -13,7 +51,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Route: POST /api/auth/register
  */
 export const register = asyncHandler(async (req, res) => {
-  const { name, email, password, confirmPassword, role } = req.body;
+  const { name, email, password, confirmPassword, role } = req.body || {};
 
   // 1. Validation checks
   if (!name || typeof name !== 'string' || name.trim().length === 0) {
@@ -23,14 +61,29 @@ export const register = asyncHandler(async (req, res) => {
     });
   }
 
-  if (!email || !EMAIL_REGEX.test(email.trim())) {
+  if (name.trim().length > 100) {
+    return res.status(400).json({
+      success: false,
+      message: 'Full name must be 100 characters or fewer.'
+    });
+  }
+
+  if (!email || typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
     return res.status(400).json({
       success: false,
       message: 'Please provide a valid email address.'
     });
   }
 
-  if (!password || password.length < 6) {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (normalizedEmail.length > 150) {
+    return res.status(400).json({
+      success: false,
+      message: 'Email address must be 150 characters or fewer.'
+    });
+  }
+
+  if (!password || typeof password !== 'string' || password.length < 6) {
     return res.status(400).json({
       success: false,
       message: 'Password must be at least 6 characters long.'
@@ -44,13 +97,26 @@ export const register = asyncHandler(async (req, res) => {
     });
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
+  const trimmedRole = typeof role === 'string' ? role.trim() : '';
+  const userRole = trimmedRole.length > 0 ? trimmedRole : 'admin';
+  if (userRole.length > 30) {
+    return res.status(400).json({
+      success: false,
+      message: 'Role must be 30 characters or fewer.'
+    });
+  }
 
   // 2. Check if user already exists
-  const [existing] = await pool.query(
-    'SELECT id FROM users WHERE email = ? LIMIT 1',
-    [normalizedEmail]
-  );
+  let existing;
+  try {
+    [existing] = await pool.query(
+      'SELECT id FROM users WHERE email = ? LIMIT 1',
+      [normalizedEmail]
+    );
+  } catch (err) {
+    logAuthDbError('Register duplicate check', err);
+    throw err;
+  }
 
   if (existing.length > 0) {
     return res.status(409).json({
@@ -59,29 +125,34 @@ export const register = asyncHandler(async (req, res) => {
     });
   }
 
-  // 3. Hash password
+  // 3. Hash password (never store plain-text password)
   const salt = await bcrypt.genSalt(10);
   const hashedPassword = await bcrypt.hash(password, salt);
 
-  // 4. Default role: 'admin' or user provided role
-  const userRole = role && typeof role === 'string' ? role.trim() : 'admin';
-
-  // 5. Insert new user into MySQL
-  const [result] = await pool.query(
-    'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
-    [name.trim(), normalizedEmail, hashedPassword, userRole]
-  );
+  // 4. Insert new user into MySQL / TiDB
+  let result;
+  try {
+    [result] = await pool.query(
+      'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
+      [name.trim(), normalizedEmail, hashedPassword, userRole]
+    );
+  } catch (err) {
+    if (err?.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        success: false,
+        message: 'An account with this email address already exists.'
+      });
+    }
+    logAuthDbError('Register insert user', err);
+    throw err;
+  }
 
   const userId = result.insertId;
 
-  // 6. Generate JWT token
-  const token = jwt.sign(
-    { id: userId, email: normalizedEmail, role: userRole },
-    getJwtSecret(),
-    { expiresIn: getJwtExpiresIn() }
-  );
+  // 5. Generate JWT token
+  const token = signAuthToken({ id: userId, email: normalizedEmail, role: userRole });
 
-  // 7. Return response (never return password)
+  // 6. Return response (never return password)
   return res.status(201).json({
     success: true,
     message: 'Executive account registered successfully.',
@@ -100,10 +171,10 @@ export const register = asyncHandler(async (req, res) => {
  * Route: POST /api/auth/login
  */
 export const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
 
   // 1. Validation
-  if (!email || !password) {
+  if (!email || typeof email !== 'string' || !password || typeof password !== 'string') {
     return res.status(400).json({
       success: false,
       message: 'Email and password are required.'
@@ -113,10 +184,16 @@ export const login = asyncHandler(async (req, res) => {
   const normalizedEmail = email.trim().toLowerCase();
 
   // 2. Find user in database
-  const [rows] = await pool.query(
-    'SELECT id, name, email, password, role, created_at FROM users WHERE email = ? LIMIT 1',
-    [normalizedEmail]
-  );
+  let rows;
+  try {
+    [rows] = await pool.query(
+      'SELECT id, name, email, password, role, created_at FROM users WHERE email = ? LIMIT 1',
+      [normalizedEmail]
+    );
+  } catch (err) {
+    logAuthDbError('Login lookup user', err);
+    throw err;
+  }
 
   if (rows.length === 0) {
     return res.status(401).json({
@@ -138,11 +215,7 @@ export const login = asyncHandler(async (req, res) => {
   }
 
   // 4. Generate JWT
-  const token = jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
-    getJwtSecret(),
-    { expiresIn: getJwtExpiresIn() }
-  );
+  const token = signAuthToken({ id: user.id, email: user.email, role: user.role });
 
   // 5. Return safe user data
   return res.status(200).json({
