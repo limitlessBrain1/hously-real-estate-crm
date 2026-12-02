@@ -8,15 +8,41 @@ export const notFoundHandler = (req, res, _next) => {
   });
 };
 
+const DB_UNAVAILABLE_CODES = new Set([
+  'ECONNRESET',
+  'PROTOCOL_CONNECTION_LOST',
+  'ETIMEDOUT',
+  'EPIPE',
+  'ECONNREFUSED',
+  'ER_SERVER_SHUTDOWN',
+  'ER_ACCESS_DENIED_ERROR'
+]);
+
 /**
  * Centralized application error handling middleware
  */
 export const errorHandler = (err, req, res, _next) => {
-  const statusCode = err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
+  let statusCode = err.statusCode || err.status || (res.statusCode === 200 ? 500 : res.statusCode);
+  let isOperational = Boolean(err.isOperational);
+  let customMessage = err.message;
+
+  // Handle malformed JSON request bodies cleanly
+  if (err instanceof SyntaxError && statusCode === 400 && 'body' in err) {
+    isOperational = true;
+    customMessage = 'Invalid JSON request payload.';
+  } else if (DB_UNAVAILABLE_CODES.has(err?.code)) {
+    statusCode = 503;
+    isOperational = true;
+    customMessage = 'Database service is temporarily unavailable. Please try again.';
+  } else if (err?.code === 'ER_DUP_ENTRY') {
+    statusCode = 409;
+    isOperational = true;
+    customMessage = 'A record with this unique value already exists.';
+  }
 
   // Safe sanitized message - do not expose DB connection credentials or internal connection strings
-  const message = err.isOperational || process.env.NODE_ENV !== 'production'
-    ? err.message
+  const message = isOperational || process.env.NODE_ENV !== 'production'
+    ? customMessage
     : 'An unexpected internal server error occurred';
 
   console.error(`[Error] ${req.method} ${req.originalUrl} - Status ${statusCode}:`, {

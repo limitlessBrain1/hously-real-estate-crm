@@ -19,31 +19,46 @@ const app = express();
 app.set('trust proxy', 1);
 
 const PORT = process.env.PORT || 5000;
-const envClientUrls = (process.env.CLIENT_URL || '')
-  .split(',')
-  .map((url) => url.trim().replace(/\/+$/, ''))
+const envClientUrls = [process.env.CLIENT_URL, process.env.FRONTEND_URL, process.env.SERVER_URL, process.env.RENDER_EXTERNAL_URL]
+  .filter(Boolean)
+  .flatMap((val) => val.split(','))
+  .map((url) => url.trim().replace(/^['"]|['"]$/g, '').replace(/\/+$/, ''))
   .filter(Boolean);
 
-const allowedOrigins = Array.from(new Set([
+const allowedOrigins = new Set([
   ...envClientUrls,
   'http://localhost:5173',
   'http://localhost:5174',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:5174'
-]));
+]);
 
-// 1. CORS Middleware - allowing the React + Vite frontend
-app.use(cors({
-  origin: (origin, callback) => {
-    // allow requests with no origin (like mobile apps, curl, server-to-server)
-    if (!origin || allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error(`CORS policy does not allow access from origin: ${origin}`));
-  },
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true
+// 1. CORS Middleware - allowing the React + Vite frontend and same-origin Swagger UI
+app.use(cors((req, callback) => {
+  const origin = req.header('Origin');
+  const host = req.get('host');
+  const sameOriginHttp = host ? `http://${host}` : null;
+  const sameOriginHttps = host ? `https://${host}` : null;
+
+  // Allow requests with no origin (curl, mobile, server-to-server), same-origin (Swagger UI), or allowlisted origins
+  if (
+    !origin ||
+    allowedOrigins.has(origin) ||
+    origin === sameOriginHttp ||
+    origin === sameOriginHttps
+  ) {
+    return callback(null, {
+      origin: true,
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+      credentials: true
+    });
+  }
+
+  const corsError = new Error(`CORS policy does not allow access from origin: ${origin}`);
+  corsError.statusCode = 403;
+  corsError.isOperational = true;
+  return callback(corsError);
 }));
 
 // 2. Request body parsing & static file serving

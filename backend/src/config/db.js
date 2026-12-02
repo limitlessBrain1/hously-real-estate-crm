@@ -21,9 +21,9 @@ const dbConfig = {
   waitForConnections: true,
   connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 10,
   queueLimit: 0,
+  connectTimeout: 15000,
   enableKeepAlive: true,
-
-
+  keepAliveInitialDelay: 10000,
   ...(isSslEnabled && {
     ssl: {
       minVersion: 'TLSv1.2',
@@ -50,6 +50,32 @@ const logDbError = (context, error) => {
 
 // Create a connection pool for efficient reuse
 export const pool = mysql.createPool(dbConfig);
+
+const TRANSIENT_DB_ERROR_CODES = new Set([
+  'ECONNRESET',
+  'PROTOCOL_CONNECTION_LOST',
+  'ETIMEDOUT',
+  'EPIPE',
+  'ECONNREFUSED',
+  'ER_SERVER_SHUTDOWN'
+]);
+
+/**
+ * Executes a parameterized query with a single retry on transient connection/cold-start errors
+ * (e.g., when TiDB Cloud Serverless wakes from idle auto-pause or drops an idle socket).
+ */
+export const queryWithRetry = async (sql, params = []) => {
+  try {
+    return await pool.query(sql, params);
+  } catch (error) {
+    if (TRANSIENT_DB_ERROR_CODES.has(error?.code)) {
+      logDbError('Transient DB error, retrying once', error);
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      return await pool.query(sql, params);
+    }
+    throw error;
+  }
+};
 
 const SEED_PROPERTIES = [
   {
@@ -311,13 +337,8 @@ export const initializeDatabase = async () => {
  */
 export const testDatabaseConnection = async () => {
   try {
-    const connection = await pool.getConnection();
-    try {
-      await connection.query('SELECT 1 AS health_check');
-      return { connected: true, message: 'Database connection established successfully' };
-    } finally {
-      connection.release();
-    }
+    await queryWithRetry('SELECT 1 AS health_check');
+    return { connected: true, message: 'Database connection established successfully' };
   } catch (error) {
     logDbError('Database connectivity check failed', error);
     return {

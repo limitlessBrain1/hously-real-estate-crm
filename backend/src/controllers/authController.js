@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { pool } from '../config/db.js';
+import { pool, queryWithRetry } from '../config/db.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 const FALLBACK_JWT_SECRET = 'hously_fallback_secret_change_in_production';
@@ -109,7 +109,7 @@ export const register = asyncHandler(async (req, res) => {
   // 2. Check if user already exists
   let existing;
   try {
-    [existing] = await pool.query(
+    [existing] = await queryWithRetry(
       'SELECT id FROM users WHERE email = ? LIMIT 1',
       [normalizedEmail]
     );
@@ -132,7 +132,7 @@ export const register = asyncHandler(async (req, res) => {
   // 4. Insert new user into MySQL / TiDB
   let result;
   try {
-    [result] = await pool.query(
+    [result] = await queryWithRetry(
       'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
       [name.trim(), normalizedEmail, hashedPassword, userRole]
     );
@@ -186,7 +186,7 @@ export const login = asyncHandler(async (req, res) => {
   // 2. Find user in database
   let rows;
   try {
-    [rows] = await pool.query(
+    [rows] = await queryWithRetry(
       'SELECT id, name, email, password, role, created_at FROM users WHERE email = ? LIMIT 1',
       [normalizedEmail]
     );
@@ -205,6 +205,14 @@ export const login = asyncHandler(async (req, res) => {
   const user = rows[0];
 
   // 3. Compare password
+  if (!user.password || typeof user.password !== 'string') {
+    console.warn('[Auth] Login failed: stored password hash is missing or invalid for user id:', user.id);
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid email or password.'
+    });
+  }
+
   const isMatch = await bcrypt.compare(password, user.password);
 
   if (!isMatch) {
